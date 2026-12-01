@@ -2,7 +2,7 @@
 // OTLP route: send pino's records to an OpenTelemetry collector (or `logwarden capture`)
 // instead of, or as well as, stdout. Load before the app: node --require ./otel.js app.js
 // The endpoint comes from OTEL_EXPORTER_OTLP_ENDPOINT (logwarden capture sets it).
-const { logs } = require('@opentelemetry/api-logs');
+const { logs } = require('@opentelemetry/api');
 const { OTLPLogExporter } = require('@opentelemetry/exporter-logs-otlp-http');
 const { registerInstrumentations } = require('@opentelemetry/instrumentation');
 const { PinoInstrumentation } = require('@opentelemetry/instrumentation-pino');

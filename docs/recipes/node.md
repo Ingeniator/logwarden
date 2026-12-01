@@ -59,11 +59,12 @@ stdout. [`otel.js`](../../examples/recipes/node/otel.js) registers
 `logwarden capture` receives those logs and checks them:
 
 ```bash
-npm install @opentelemetry/api-logs @opentelemetry/sdk-logs @opentelemetry/exporter-logs-otlp-http \
+npm install @opentelemetry/api @opentelemetry/sdk-logs @opentelemetry/exporter-logs-otlp-http \
             @opentelemetry/instrumentation @opentelemetry/instrumentation-pino @opentelemetry/resources
 logwarden capture -o logs.jsonl -- node --require ./otel.js app.js
 ```
 
-The example pins the OpenTelemetry JS 2.x line (`@opentelemetry/api` 1.9,
-`sdk-logs` 0.223): at the time of writing the 3.x line has no `sdk-trace-base` that accepts
-`@opentelemetry/api` 1.10.
+The example uses the OpenTelemetry JS 3.x line (`@opentelemetry/api` 1.10, `sdk-logs` 3.1).
+In 3.x the logs API is part of `@opentelemetry/api` (`require('@opentelemetry/api').logs`;
+`@opentelemetry/api-logs` stays on 0.223), and `@opentelemetry/sdk-trace` with
+`TracerProvider` replaces `sdk-trace-base` and `BasicTracerProvider`.
