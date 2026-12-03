@@ -129,11 +129,20 @@ verified claim by claim before the tag (see "Releasing" in `AGENTS.md`).
 - **Decision (2026-11-24): go.** In 4 of 5 services logwarden found problems worth fixing that
   neither `promtool` nor Weaver alone reports usefully; 1 of 109 findings was not worth fixing.
 
-### M11 (v0.13.0): metrics in the everyday workflow
-- Outcome: metrics checked with one option in the same CI, merge request and reports as logs.
-- [Metrics standard](metrics-standard.md) rules for names, resources and required metrics;
-  OTLP input and `capture /v1/metrics`; domain metrics; baseline, compare, SARIF, Code Quality,
-  the GitLab template, the Action and MCP. Scope cut to what the trial found useful.
+### M11 (v0.13.0): metrics used properly
+- Outcome: a service's metrics are declared, complete for its kind, and safely alerted on: the
+  renames logwarden suggests can't silently break an alert.
+- `init --from --signal metrics`; no `deprecated` on a domain metric's own label;
+  `adr_metric_name`; required metrics per kind of service (`[metrics] kind`) and per service;
+  per-metric series budgets; alert and recording rules checked against the metrics (unknown
+  metric or label, misuse, coverage), with a trial on six services' rule files. Still
+  experimental.
+
+### M12 (v0.14.0): metrics in the everyday workflow
+- Outcome: metrics checked with one option in the same CI, merge request and reports as logs,
+  and `--signal metrics` stable.
+- Baseline and compare for metrics; OTLP input and `capture /v1/metrics`; resource and entity
+  checks; SARIF, Code Quality, HTML for metrics; the GitLab template, the Action and MCP.
 
 ### 1.0
 - When at least two teams have used logwarden for a month with no change to the public
@@ -144,3 +153,77 @@ verified claim by claim before the tag (see "Releasing" in `AGENTS.md`).
   OTLP), if a user needs findings within minutes rather than an hour.
 - `lint-code` rules for metric names and labels in instrument-creation calls.
 - Consistency across signals: the same attribute names in a service's logs and metrics.
+
+## Under discussion (2026-12-03)
+
+Not part of the plan: the milestones above and the current focus don't change until this is
+decided.
+
+**The question.** The goal behind logwarden is easier operation and support of services
+through one standard for logs, metrics and alerts. Success means a support team can take over a
+service with little onboarding, and has clear instructions and response plans for incidents.
+Today logwarden is a checker for logs and metrics. Is that enough for the goal?
+
+**What we found.** In the services we looked at, 76 alerts all have `summary`, `description`
+and `severity`, but none has a `runbook_url`, and there are no runbooks or response plans.
+Dashboards exist per service as separate copies. Five services carry near-identical sets of
+13–14 alerts and about 20 SLO recording rules, copied by hand. Alertmanager receivers are
+placeholders. An on-call engineer gets an alert with a description and no answer to "what do I
+do now".
+
+**The critique.**
+- Most releases went into depth and channels (languages, Kibana exports, review comments,
+  SARIF, Code Quality, log coverage, MCP). That helps adoption, but for onboarding a support
+  team one runbook per alert is worth more than log coverage or SARIF.
+- Every release is verified by "the rule catches X", and 1.0 is defined by interface
+  stability. Nothing measures onboarding or incident response.
+- The registry, the event catalog and the metric presets describe how a service reports
+  failure, in a form a machine can read. Today they are used only to check, not to give the
+  on-call engineer anything.
+
+**Candidate additions**, by expected effect on the goal:
+1. **A runbook for every alert.** Check that each alert has a `runbook_url` to a file with the
+   required sections (what it means, user impact, first checks, actions, escalation). Generate
+   a skeleton from the alert, the `kind` preset and the event catalog: the service's failure
+   events, a log query by `event` and `trace_id`, the dashboard panel.
+2. **A service passport:** owner, `kind`, dependencies, SLOs, where the logs, dashboard, alerts
+   and runbooks are, how to restart. Use Backstage's `catalog-info.yaml` if Backstage is in use.
+3. **A standard alert and SLO set per `kind`**, generated rather than copied, with drift
+   reported. SLO rules through [Sloth](https://sloth.dev/) or OpenSLO specs, not our own.
+4. **A standard dashboard per `kind`**, and dashboards checked for metrics that don't exist
+   (they break on a rename like alerts). The on-call path: alert → panel → logs by `trace_id`
+   → trace; this needs exemplars in the metrics standard.
+5. **Severity and routing policy:** what pages and what becomes a ticket, an `owner`/`team`
+   label on every alert, Alertmanager routes checked against the passport.
+6. **Process outside the tool:** incident levels, escalation, communication, postmortem
+   template, on-call onboarding guide. These belong in the project's ADRs or handbook;
+   logwarden can at most check the links to them.
+
+**What it would change.** The core idea stays: one standard, checked in CI, no manual
+review. The scope of the standard changes, from telemetry names to whether a service can be
+operated (telemetry, alerts, runbooks, passport). The mode changes from check only to check plus
+skeletons, like `init --from`. The user becomes the support team as well as the service's
+developers. The "Purpose" decision above would no longer hold and would need a new one.
+
+**Boundary, if we go.** logwarden checks the operability contract and generates skeletons and
+specs for other tools (Sloth/OpenSLO, Grafana, Backstage). It doesn't render dashboards, run a
+catalog or define the incident process. Presets and runbook sections stay generic; anything
+specific to one organisation goes in its ADRs. Why logwarden rather than a separate tool: the
+value is the link between a log event, a metric, an alert and a runbook, and the registry and
+event catalog that make that link already live here.
+
+**Risks.** Loss of focus: each area brings a new input format (rule files, dashboard JSON,
+runbook Markdown). The name "logwarden" would stop describing the product; renaming breaks
+PyPI, the Action and the plugin, so it would wait until 1.0.
+
+**Possible plan changes, if we go.**
+- v0.13.0 also requires `runbook_url` and checks dashboards against the metrics.
+- A new milestone right after v0.13.0, before v0.14.0: the service's operations pack
+  (passport, alert/SLO and dashboard set per `kind`, runbook skeletons, drift check).
+- 1.0 defined by the goal: every alert has a runbook, every service has a passport, and in an
+  incident drill a new engineer finds the cause without help within an agreed time.
+
+**How to decide.** Like the metrics trial in v0.12.0: test before building. Run an incident
+drill on one service with an engineer who doesn't know it, and record where they get stuck. If
+it's "what does this alert mean" and "where do I look", the additions pay off. If it's access
+or business logic, logwarden can't fix that and the scope stays.

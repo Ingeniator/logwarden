@@ -410,7 +410,7 @@ HINTS = {
 # Rule ids metrics add to the log rules (experimental; `disable` accepts them).
 RULES = {CARDINALITY, "missing_metric", "unit_mismatch", "unexpected_instrument",
          "required_attribute_not_present"}
-_SKIP = re.compile(r"^entity_")      # resource checks are v0.13.0
+_SKIP = re.compile(r"^entity_")      # resource and entity checks are v0.14.0
 
 
 def _finding(rule, level, t: Translated, label, message, series) -> dict:

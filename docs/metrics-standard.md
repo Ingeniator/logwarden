@@ -2,8 +2,8 @@
 
 **Status: draft.** Rules marked **[checked]** are checked by `logwarden check --signal metrics`
 (experimental, from [v0.12.0](releases/v0.12.0.md); see [Checking metrics](#checking-metrics)).
-Rules marked **[v0.13.0]** are planned for [v0.13.0](releases/v0.13.0.md). The rest is for code
-review. Rule ids link to [rules.md](rules.md).
+Rules marked **[v0.13.0]** or **[v0.14.0]** are planned for [v0.13.0](releases/v0.13.0.md) or
+[v0.14.0](releases/v0.14.0.md). The rest is for code review. Rule ids link to [rules.md](rules.md).
 
 This standard adopts existing ones rather than inventing names:
 
@@ -90,7 +90,7 @@ is a valid semconv attribute, but not as a metric label.
 
 ## 8. Resource identity
 
-- **[v0.13.0]** Every metric carries `service.name`, `service.version` and
+- **[v0.14.0]** Every metric carries `service.name`, `service.version` and
   `deployment.environment.name` as resource attributes, as every log line does.
   [`adr_missing_required`](rules.md#adr_missing_required)
 - Instance identity (`service.instance.id`, `k8s.pod.name`) comes from the resource, not from a
@@ -98,12 +98,45 @@ is a valid semconv attribute, but not as a metric label.
 
 ## 9. Minimum coverage
 
-- **[v0.13.0]** A service can list the metrics it must emit (`[metrics] required` in the
-  config); a run without them fails. `adr_metric_required`
-- HTTP and RPC servers emit request rate, errors and duration (the RED method); semconv's
-  `http.server.request.duration` with `error.type` covers all three. Queue consumers emit lag
-  and processing duration. Resources (pools, queues, caches) emit utilization, saturation and
-  errors (the USE method).
+- **[v0.13.0]** Each kind of service emits a minimum set of semconv metrics, picked with
+  `[metrics] kind` in the config; a run without them, or without their required labels, fails.
+  `adr_metric_required`
+
+  | `kind` | Required metric | With labels |
+  |---|---|---|
+  | `http-server` | `http.server.request.duration` | `http.request.method`, `http.response.status_code`, `http.route` |
+  | `http-client` | `http.client.request.duration` | `http.request.method`, `server.address` |
+  | `db-client` | `db.client.operation.duration` | `db.system.name` |
+  | `messaging-consumer` | `messaging.process.duration`, `messaging.client.consumed.messages` | `messaging.system`, `messaging.destination.name` |
+  | `genai-client` | `gen_ai.client.operation.duration`, `gen_ai.client.token.usage` | `gen_ai.operation.name`, `gen_ai.request.model` |
+
+- **[v0.13.0]** A service can add the metrics of its own domain that it must emit
+  (`[metrics] required`). `adr_metric_required`
+- Check `/metrics` saved after the tests ran, not at startup: `prometheus_client` exposes a
+  labelled metric only after its first value.
+- The presets follow the RED method for servers (rate, errors and duration: one
+  `http.server.request.duration` histogram with `error.type` covers all three). Resources
+  (pools, queues, caches) emit utilization, saturation and errors (the USE method).
+
+## 10. Alerts
+
+Alerts and recording rules are where metrics get used, and where a rename breaks things
+silently: a selector that matches nothing returns no data, and the alert never fires.
+
+- **[v0.13.0]** Every metric a rule uses exists: the service emits it, another rule records
+  it, or it comes from another job and is listed as external (`probe_*`).
+  `adr_alert_unknown_metric`
+- **[v0.13.0]** Every label in a matcher or `by`/`without` clause exists on that metric.
+  Renaming a label means changing the rules in the same commit. `adr_alert_unknown_label`
+- **[v0.13.0]** Functions fit the instrument: `rate`/`increase` on counters, never on gauges;
+  `histogram_quantile` on a histogram's `_bucket` with `le` kept in the aggregation; never
+  average a summary's quantiles across series. `adr_alert_misuse`
+- **[v0.13.0]** Every required metric (section 9) has an alert, directly or through a
+  recording rule; an HTTP server has at least one alert on errors and one on latency.
+  `adr_alert_coverage`
+- Alert on symptoms users see (errors, latency, saturation), with a `for:` duration and a
+  runbook link. Rule syntax is checked by `promtool check rules`; labels, annotations and
+  checks against a live Prometheus by [pint](https://cloudflare.github.io/pint/).
 
 ## Checking metrics
 
@@ -148,7 +181,8 @@ logwarden (metrics, experimental): 5 metrics, 8 series, 10 findings; 4 library m
   ```
 
 - `--series-budget N`: series per metric before `adr_metric_cardinality` (default 1000).
+- From v0.13.0: `--rules FILE...` checks alert and recording rules against the metrics (section 10).
 - Outputs: the text summary, `--json`, `--markdown FILE`. Exit codes as for logs. The config's
   `fields` and `disable` apply; baseline, `--compare`, SARIF, Code Quality and HTML are logs
-  only for now (planned for v0.13.0).
+  only for now (planned for v0.14.0).
 - Reports never contain label values, only metric names, label names and rule messages.
