@@ -4,7 +4,7 @@ Full release notes, each with a verification table, are in [docs/releases/](docs
 
 | Version | Status | Summary |
 |---|---|---|
-| [v0.14.0](docs/releases/v0.14.0.md) | Planned | Metrics in the everyday workflow, stable: baseline and compare, OTLP and `capture /v1/metrics`, resource and entity checks, SARIF, Code Quality, HTML, GitLab template, Action, MCP |
+| [v0.14.0](docs/releases/v0.14.0.md) | Planned | Metrics in the everyday workflow, stable: baseline and compare, OTLP and `capture /v1/metrics`, resource and entity checks, SARIF, Code Quality, HTML, a standard Grafana dashboard per `kind`, GitLab template, Action, MCP |
 | [v0.13.0](docs/releases/v0.13.0.md) | Planned | Metrics used properly: `init --from --signal metrics` declares domain metrics, required metrics per kind of service, alert and recording rules checked against the metrics, `adr_metric_name`, per-metric budgets, no `deprecated` on a domain metric's own label |
 | [v0.12.0](docs/releases/v0.12.0.md) | Released 2026-12-01 | `check --signal metrics` (experimental) on Prometheus text: semconv names with hints, label rules, `adr_metric_cardinality`. Trial on five services: go for v0.13.0. Fix: an empty log file no longer crashes `check` |
 | [v0.11.0](docs/releases/v0.11.0.md) | Released 2026-11-23 | `logwarden log-coverage`: which log calls the tests run (from coverage data) or that wrote a line (from captured logs), per file and level, with an opt-in CI gate |

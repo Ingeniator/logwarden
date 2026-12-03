@@ -142,7 +142,8 @@ verified claim by claim before the tag (see "Releasing" in `AGENTS.md`).
 - Outcome: metrics checked with one option in the same CI, merge request and reports as logs,
   and `--signal metrics` stable.
 - Baseline and compare for metrics; OTLP input and `capture /v1/metrics`; resource and entity
-  checks; SARIF, Code Quality, HTML for metrics; the GitLab template, the Action and MCP.
+  checks; SARIF, Code Quality, HTML for metrics; a standard Grafana dashboard per `kind`
+  preset; the GitLab template, the Action and MCP.
 
 ### 1.0
 - When at least two teams have used logwarden for a month with no change to the public
@@ -190,9 +191,11 @@ do now".
    and runbooks are, how to restart. Use Backstage's `catalog-info.yaml` if Backstage is in use.
 3. **A standard alert and SLO set per `kind`**, generated rather than copied, with drift
    reported. SLO rules through [Sloth](https://sloth.dev/) or OpenSLO specs, not our own.
-4. **A standard dashboard per `kind`**, and dashboards checked for metrics that don't exist
-   (they break on a rename like alerts). The on-call path: alert → panel → logs by `trace_id`
-   → trace; this needs exemplars in the metrics standard.
+4. **A standard dashboard per `kind`**: moved into the plan as part of
+   [v0.14.0](releases/v0.14.0.md) (2026-12-03). Still under discussion: checking a service's
+   own dashboards for metrics that don't exist (they break on a rename like alerts), and the
+   on-call path alert → panel → logs by `trace_id` → trace, which needs exemplars in the
+   metrics standard.
 5. **Severity and routing policy:** what pages and what becomes a ticket, an `owner`/`team`
    label on every alert, Alertmanager routes checked against the passport.
 6. **Process outside the tool:** incident levels, escalation, communication, postmortem
