@@ -22,11 +22,12 @@ import urllib.request
 import zipfile
 from pathlib import Path, PureWindowsPath
 
-WEAVER_VERSION = os.environ.get("WEAVER_VERSION", "v0.28.0")
+WEAVER_VERSION = os.environ.get("WEAVER_VERSION", "v0.29.0")
 _BASE = "https://github.com/open-telemetry/weaver/releases/download"
 _SEMCONV_ARCHIVE = "https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v{v}.tar.gz"
 # SHA-256 of the GitHub release archive, per semconv version (update with the manifest).
 SEMCONV_SHA256 = {
+    "1.46.0": "99c28b9b192ba62c64204b0475592e44294785919d32ea5f7c2ed92ce1abf665",
     "1.45.0": "32f2ba6b5f38d631174a729b9ddc786dbd54b0e85e19a8889ce974cbe7e2197b",
 }
 _GENAI_ARCHIVE = "https://github.com/open-telemetry/semantic-conventions-genai/archive/refs/tags/v{v}.tar.gz"
